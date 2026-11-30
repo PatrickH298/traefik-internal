@@ -44,7 +44,7 @@ services:
     entrypoint: ["/bin/sh", "-euc"]
     command:
       - |
-        chown -R 65532:65532 /volumes/acme
+        chown -R 24180:24180 /volumes/acme
         chmod -R u=rwX,go= /volumes/acme
     cap_drop: [ALL]
     # DAC_READ_SEARCH: from the second run on, the directory belongs to
@@ -61,7 +61,13 @@ services:
   traefik:
     image: traefik:v3.8.0@sha256:00c9734983e74ae35a1fc18eaee9e9da13f3dde95c4e45b3b8c3b60e0dbd2d17
     <<: *hardening
-    user: "65532:65532"
+    # A uid and gid of its own, used by nothing else on any host: they own the
+    # wildcard certificate's private key and the Cloudflare token. A shared
+    # one (65532, distroless's "nonroot", is the default of many images) would
+    # hand both to any other container running as it that escaped to the
+    # host. The inventory owns the token file and the ACME directory with it,
+    # and volume-init and the tmpfs below use it too: change them together.
+    user: "24180:24180"
     depends_on:
       volume-init:
         condition: service_completed_successfully
@@ -178,7 +184,7 @@ services:
         gw_priority: 1
       socket-proxy: {}
     tmpfs:
-      - /tmp:size=16m,uid=65532,gid=65532,mode=0700,noexec,nosuid,nodev
+      - /tmp:size=16m,uid=24180,gid=24180,mode=0700,noexec,nosuid,nodev
     volumes:
       - type: volume
         source: acme

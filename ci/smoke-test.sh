@@ -348,7 +348,9 @@ for svc in traefik socket-proxy; do
   check "$svc: memory limit" jq -e '.[0].HostConfig.Memory > 0' <<< "$inspect"
   check "$svc: restart unless-stopped" jq -e '.[0].HostConfig.RestartPolicy.Name == "unless-stopped"' <<< "$inspect"
 done
-check "traefik runs as uid 65532" test "$(stack_compose exec -T traefik id -u)" = 65532
+check "traefik runs as its own uid and gid, 24180" test "$(stack_compose exec -T traefik id -u):$(stack_compose exec -T traefik id -g)" = 24180:24180
+check "the application runs as another uid than Traefik" \
+  test "$(docker inspect -f '{{.Config.User}}' "$("${app[@]}" ps -q whoami)" | cut -d: -f1)" != 24180
 check "socket-proxy runs as nobody" \
   test "$(docker inspect -f '{{.Config.User}}' "$(stack_compose ps -q socket-proxy)" | cut -d: -f1)" = 65534
 check "containers are named <stack>-<service>-1" test "$(docker inspect -f '{{.Name}}' "$traefik_id")" = "/$project-traefik-1"
@@ -368,9 +370,9 @@ fi
 
 log "state (overlays/bind-volumes.yaml)"
 acme_dir=$(docker run --rm --network none -v "$volume_dir:/v:ro" --entrypoint stat "$traefik_image" -c '%u:%g %a' /v/acme)
-check "the volume is VOLUME_DIR/acme, Traefik's alone ($acme_dir)" test "$acme_dir" = "65532:65532 700"
+check "the volume is VOLUME_DIR/acme, Traefik's alone ($acme_dir)" test "$acme_dir" = "24180:24180 700"
 acme_file=$(docker run --rm --network none -v "$volume_dir:/v:ro" --entrypoint stat "$traefik_image" -c '%u:%g %a' /v/acme/acme.json)
-check "a copied-in acme.json is repaired by volume-init ($acme_file)" test "$acme_file" = "65532:65532 600"
+check "a copied-in acme.json is repaired by volume-init ($acme_file)" test "$acme_file" = "24180:24180 600"
 check_not "Traefik accepted it (no 'too open' error)" grep -qi 'too open' <<< "$(stack_compose logs traefik 2>&1)"
 mapfile -t containers < <(stack_compose ps -aq)
 anonymous=$(docker inspect "${containers[@]}" | jq -r '.[] | .Mounts[] | select(.Type == "volume" and (.Name | test("^[0-9a-f]{64}$"))) | .Destination')

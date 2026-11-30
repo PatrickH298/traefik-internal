@@ -9,7 +9,7 @@ directory except this README is ignored by git.
 
 On Nexus and Panda, infra-ansible writes the token from the vault to
 `/srv/secrets/traefik/cf_dns_api_token` on the host, owned by Traefik's uid
-(65532) with mode 0400, and places `secrets/cf_dns_api_token` here as a link
+(24180) with mode 0400, and places `secrets/cf_dns_api_token` here as a link
 to it ([docs/deploying.md](../docs/deploying.md)). Outside Swarm, Compose
 bind-mounts the file with its permissions from the host, so the owner must be
 the container's uid.
@@ -28,7 +28,7 @@ In the Cloudflare dashboard: My Profile, API Tokens, Create Custom Token.
 By hand, on a host Ansible does not manage:
 
 ```bash
-read -rsp 'Token: ' TOKEN && printf '%s' "$TOKEN" | sudo install -o 65532 -g 65532 -m 0400 /dev/stdin secrets/cf_dns_api_token; unset TOKEN
+read -rsp 'Token: ' TOKEN && printf '%s' "$TOKEN" | sudo install -o 24180 -g 24180 -m 0400 /dev/stdin secrets/cf_dns_api_token; unset TOKEN
 ```
 
 `read -s` keeps the token out of the terminal and the shell history.

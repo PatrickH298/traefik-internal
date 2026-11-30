@@ -55,7 +55,7 @@ describes its routes with labels.
   and so its published ports and the client addresses allowlists see, stays on
   its own network whatever a host adds.
 - **Least privilege**: read-only root filesystems, no capabilities,
-  `no-new-privileges`, Traefik as uid 65532; Docker API access through a
+  `no-new-privileges`, Traefik as uid 24180, its own alone; Docker API access through a
   socket proxy allowing only the read-only calls Traefik makes, on an internal
   network.
 - **Built for infra-ansible**: no state in the stack directory, images pulled
@@ -130,7 +130,7 @@ and no application needs editing:
 | Dynamic configuration copied into volumes | Bind-mounted read-only from the repository | The repository is what runs. |
 | `container_name`, project named after the directory | `<stack>-<service>-1`, the project named by the inventory | infra-ansible's rules. |
 | Networks named `<project>_<key>` | Explicit names, set in each host's `compose.override.yaml` | Independent of the stack's name; the move keeps the old names ([deploying.md](docs/deploying.md#application-networks)). |
-| Traefik as uid 7988 with the volumes chowned by hand | uid 65532; a one-shot `volume-init` sets ownership | No host preparation. |
+| Traefik as uid 7988 with the volumes chowned by hand | uid 24180, its own; a one-shot `volume-init` sets ownership | No host preparation. |
 | Socket proxy on a network with a route out, allowing log reads | Internal network, read-only calls Traefik uses only | Least privilege. |
 | Redirect through a catch-all router | The entry point's redirect, at the lowest priority | Same behaviour, no router to maintain. |
 | `curvePreferences` X25519 and P-256 | Go's default | The explicit list dropped post-quantum key exchange. |
@@ -146,7 +146,7 @@ Every pull request runs:
   combination of overlays is valid; missing required settings are errors; the
   merged configuration keeps infra-ansible's rules and this stack's hardening.
 - **Smoke test** ([`ci/smoke-test.sh`](ci/smoke-test.sh)): deploys the stack
-  as infra-ansible does, with every overlay Nexus uses, and checks 90
+  as infra-ansible does, with every overlay Nexus uses, and checks 91
   behaviours end to end. These cover redirects, TLS, headers, allowlists,
   forward auth, the dashboard, both kinds of mTLS, the socket proxy, the
   hardening, the bind volume, a daily run's stop and start, and failing closed

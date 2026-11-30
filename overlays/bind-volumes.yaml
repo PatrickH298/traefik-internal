@@ -11,7 +11,7 @@
 #  - the dataset exists (Ansible creates no datasets);
 #  - VOLUME_DIR/acme exists: Docker does not create a bind volume's directory,
 #    and `up` fails without it. The inventory's host_dirs creates it, owned by
-#    65532 with mode 0700 (Traefik's uid, as volume-init leaves it; any other
+#    24180 with mode 0700 (Traefik's uid, as volume-init leaves it; any other
 #    owner there would take it away from the running Traefik at every run).
 #
 # Docker keeps a volume's options from when it was created: after changing

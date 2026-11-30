@@ -36,8 +36,8 @@ stacks:
       # Cloudflare token for Panda only: Zone / Zone / Read and
       # Zone / DNS / Edit on holderhub.net (secrets/README.md here).
       - path: /srv/secrets/traefik/cf_dns_api_token
-        owner: 65532
-        group: 65532
+        owner: 24180
+        group: 24180
         content: "{{ vault_cloudflare_dns_token }}"
   # Panda's applications follow.
 ```
@@ -83,8 +83,8 @@ stacks:
       # The ACME volume's directory in the dataset, owned as volume-init
       # leaves it (overlays/bind-volumes.yaml says why).
       - path: /mnt/nvmepool/encrypted-parent/docker-volumes/traefik/acme
-        owner: 65532
-        group: 65532
+        owner: 24180
+        group: 24180
         mode: "0700"
       - path: /srv/secrets
         mode: "0700"
@@ -94,8 +94,8 @@ stacks:
       # Cloudflare token for Nexus only: Zone / Zone / Read and
       # Zone / DNS / Edit on holderhub.net (secrets/README.md here).
       - path: /srv/secrets/traefik/cf_dns_api_token
-        owner: 65532
-        group: 65532
+        owner: 24180
+        group: 24180
         content: "{{ vault_cloudflare_dns_token }}"
 ```
 
@@ -131,6 +131,22 @@ real run, `infra-run daily --check nexus` shows its diff: carry over anything
 Nexus's current file sets that still matters (`data-root`, existing pools).
 
 ## Shared by both hosts
+
+### Traefik's uid
+
+Traefik runs as uid and gid **24180**, reserved for it: it owns the wildcard
+certificate's private key and the Cloudflare token, so no other container,
+stack or host account may use 24180 (record it wherever you allocate service
+uids). Before the first deployment, check that neither exists on the host;
+both commands must print nothing:
+
+```bash
+getent passwd 24180
+```
+
+```bash
+getent group 24180
+```
 
 ### infra-ansible
 
@@ -199,7 +215,7 @@ running throughout, except for the minute in which nothing listens on ports
    volume-init gives the file to its uid with mode 0600:
 
    ```bash
-   sudo install -d -o 65532 -g 65532 -m 0700 /mnt/nvmepool/encrypted-parent/docker-volumes/traefik/acme
+   sudo install -d -o 24180 -g 24180 -m 0700 /mnt/nvmepool/encrypted-parent/docker-volumes/traefik/acme
    ```
 
    ```bash

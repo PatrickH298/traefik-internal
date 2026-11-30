@@ -116,6 +116,13 @@ check "nothing privileged, no host namespaces" \
   '.services | to_entries[] | select(.value.privileged == true or .value.network_mode == "host" or .value.pid == "host" or .value.ipc == "host") | .key'
 check "long-running services do not run as root" \
   "$oneshot"' as $o | .services | to_entries[] | select((.key | IN($o[]) | not) and ((.value.user // "") | test("^(|root|0)(:|$)"))) | .key'
+check "Traefik runs as its own uid and gid, 24180 (it owns the certificate key and the token)" \
+  'select(.services.traefik.user != "24180:24180") | "traefik: \(.services.traefik.user)"'
+check "no other service shares Traefik's uid" \
+  '.services | to_entries[] | select(.key != "traefik" and ((.value.user // "") | test("^24180(:|$)"))) | .key'
+check "volume-init and the tmpfs give Traefik's files to the same uid" \
+  'select((.services["volume-init"].command | tostring | contains("chown -R 24180:24180") | not)
+     or ([.services.traefik.tmpfs[]? | select(contains("uid=24180,gid=24180"))] | length == 0)) | "volume-init or tmpfs"'
 check "rotated logs (local driver) on every service" \
   '.services | to_entries[] | select(.value.logging.driver != "local") | .key'
 check "memory and process limits on every long-running service" \
