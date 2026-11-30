@@ -1,0 +1,50 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Images are pinned by tag and digest; Renovate keeps both current. Patch and digest updates merge themselves once CI passes, minor updates wait for a review, major updates for approval on the dependency dashboard. A merged update reaches Nexus and Panda at the next daily run or sync.",
+  "extends": [
+    "config:best-practices"
+  ],
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "labels": ["dependencies"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "rebaseWhen": "behind-base-branch",
+  "pip_requirements": {
+    "enabled": false
+  },
+  "pip-compile": {
+    "managerFilePatterns": ["/^ci/requirements\\.txt$/"]
+  },
+  "packageRules": [
+    {
+      "description": "Patch, digest and pin updates merge themselves once the required checks pass",
+      "matchUpdateTypes": ["patch", "digest", "pin", "pinDigest"],
+      "automerge": true
+    },
+    {
+      "description": "Major updates are only proposed once approved on the dependency dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Traefik is updated as one: the proxy and the volume-init service share its image",
+      "matchPackageNames": ["traefik"],
+      "groupName": "Traefik"
+    },
+    {
+      "description": "CI-only tooling cannot affect a deployed host: group it and let it merge itself",
+      "matchManagers": ["github-actions", "pip-compile"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "CI tooling",
+      "automerge": true
+    },
+    {
+      "description": "The example application is CI-only too",
+      "matchFileNames": ["examples/**"],
+      "groupName": "CI tooling",
+      "automerge": true
+    }
+  ]
+}
