@@ -146,7 +146,7 @@ Every pull request runs:
   combination of overlays is valid; missing required settings are errors; the
   merged configuration keeps infra-ansible's rules and this stack's hardening.
 - **Smoke test** ([`ci/smoke-test.sh`](ci/smoke-test.sh)): deploys the stack
-  as infra-ansible does, with every overlay Nexus uses, and checks 91
+  as infra-ansible does, with every overlay Nexus uses, and checks 94
   behaviours end to end. These cover redirects, TLS, headers, allowlists,
   forward auth, the dashboard, both kinds of mTLS, the socket proxy, the
   hardening, the bind volume, a daily run's stop and start, and failing closed

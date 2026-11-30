@@ -26,6 +26,9 @@ the host's inventory. The smallest working example is
        external: true
    ```
 
+   `traefik.docker.network` takes the network's Docker name: the `name:` in
+   the host's `compose.override.yaml`, which is not always its key (networks
+   from the hand-built stacks keep names like `traefik_traefik-myapp`).
    Traefik's stack creates the network, so deploy the host's `traefik` stack
    (with the new network) before the application's first start.
 
@@ -109,6 +112,22 @@ the right CA, before any request exists:
   ```yaml
       labels:
         traefik.http.routers.myapi.entrypoints: mtls
+  ```
+
+  One host can be on both entry points, with a router each and one service:
+  on 443 behind the LAN allowlist, on 48000 from anywhere a client holds a
+  certificate.
+
+  ```yaml
+      labels:
+        traefik.http.services.myapp.loadbalancer.server.port: "8080"
+        traefik.http.routers.myapp.rule: Host(`myapp.holderhub.net`)
+        traefik.http.routers.myapp.entrypoints: websecure
+        traefik.http.routers.myapp.middlewares: personalallowlist@file
+        traefik.http.routers.myapp.service: myapp
+        traefik.http.routers.myapp-mtls.rule: Host(`myapp.holderhub.net`)
+        traefik.http.routers.myapp-mtls.entrypoints: mtls
+        traefik.http.routers.myapp-mtls.service: myapp
   ```
 
 - **A route on 443 with a CA of its own**: the host needs

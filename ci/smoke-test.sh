@@ -218,6 +218,13 @@ labels=(
   --label traefik.http.routers.ci-mtls.entrypoints=mtls
   --label "traefik.http.routers.ci-pinned.rule=Host(\`pinned.$domain\`)"
   --label traefik.http.routers.ci-pinned.tls.options=mtls-ci-pinned@file
+  # One host on both entry points, as applications on Nexus do: an allowlisted
+  # router on 443 and a certificate-only one on 48000.
+  --label "traefik.http.routers.ci-both.rule=Host(\`both.$domain\`)"
+  --label traefik.http.routers.ci-both.entrypoints=websecure
+  --label traefik.http.routers.ci-both.middlewares=personalallowlist@file
+  --label "traefik.http.routers.ci-both-mtls.rule=Host(\`both.$domain\`)"
+  --label traefik.http.routers.ci-both-mtls.entrypoints=mtls
 )
 docker run -d --name ci-apps --network traefik-example \
   --user 65532:65532 --read-only --cap-drop ALL --security-opt no-new-privileges:true \
@@ -315,6 +322,14 @@ check "TLS 1.2, even with a valid certificate: refused (alert protocol version)"
 check "secure-headers apply there too" grep -qi '^x-frame-options: SAMEORIGIN' <<< \
   "$(with_cert worker -D - -o /dev/null "$mtls")"
 check "the entry point's routers are not on 443" test "$(status "https://mtls.$domain/")" = 404
+# strictTLSOptions compares TLS options per entry point: the same host may have
+# default options on 443 and the mtls option on 48000.
+check "one host on both entry points: 443 applies its allowlist, no certificate asked" \
+  test "$(status "https://both.$domain/")" = 403
+check "one host on both entry points: 48000 serves a holder of a certificate" \
+  test "$(cert_status worker "https://both.$domain:48000/")" = 200
+check "one host on both entry points: 48000 still refuses anyone without one" \
+  alert_for "certificate required" "https://both.$domain:48000/"
 
 log "a route on 443 requiring a certificate (MTLS_CLIENT_CAS, mtls-<name>@file)"
 pinned=https://pinned.$domain/
