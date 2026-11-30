@@ -88,6 +88,7 @@ messages.
 | [docs/deploying.md](docs/deploying.md) | infra-ansible inventory entries for both hosts, the files and secrets they place, prerequisites, the move from the hand-built stacks |
 | [docs/adding-a-service.md](docs/adding-a-service.md) | The contract for applications: a network, labels, trusted addresses, the middlewares on offer |
 | [docs/operations.md](docs/operations.md) | Verifying, logs, certificates, client certificates, host-specific configuration, failure modes, troubleshooting |
+| [AGENTS.md](AGENTS.md) | Rules for coding agents working here (`CLAUDE.md` links to it) |
 | [SECURITY.md](SECURITY.md) | Reporting vulnerabilities |
 
 ## Layout
