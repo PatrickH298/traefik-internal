@@ -137,6 +137,16 @@ check "the socket proxy's network has no route out" \
 check "Traefik's default route stays on its own network (gw_priority)" \
   'select(.services.traefik.networks.default.gw_priority != 1) | "traefik"'
 
+# Compose names a network <project>_<key> unless it sets name:. Under an
+# unusual project name, any network without one shows that prefix.
+unnamed=$(COMPOSE_FILE=$everything:ci/compose.test.yaml docker compose --project-name zz-name-check config --format json \
+  | jq -r '.networks | to_entries[] | select(.value.name | startswith("zz-name-check_")) | .key')
+if [ -n "$unnamed" ]; then
+  fail "networks without an explicit name, so named after the stack: $(tr '\n' ' ' <<<"$unnamed")"
+else
+  ok "every network has an explicit name, independent of the stack's name"
+fi
+
 if [ "$status" -ne 0 ]; then
   printf '\nchecks failed\n'
 fi

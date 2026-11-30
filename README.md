@@ -18,7 +18,7 @@ describes its routes with labels.
           LAN: TCP 80, 443 (and 48000 on Nexus), IPv4 and IPv6
                      │
                      ▼
-  ┌─────────────────────────────────────────┐   "default" network: Let's Encrypt,
+  ┌─────────────────────────────────────────┐   traefik-default: Let's Encrypt,
   │ traefik                                 │──► Cloudflare DNS API; holds the
   │  :80    redirect to HTTPS               │    published ports
   │  :443   TLS (wildcard), headers         │
@@ -129,7 +129,7 @@ and no application needs editing:
 | Cloudflare token in the compose file's environment | A file written from the vault, mounted as a Docker secret | Never in a repository, `docker inspect` or a process environment. |
 | Dynamic configuration copied into volumes | Bind-mounted read-only from the repository | The repository is what runs. |
 | `container_name`, project named after the directory | `<stack>-<service>-1`, the project named by the inventory | infra-ansible's rules. |
-| Networks named `<project>_<key>` | Explicit names, set in each host's `compose.override.yaml` | Independent of the stack's name; the move keeps the old names ([deploying.md](docs/deploying.md#application-networks)). |
+| Networks named `<project>_<key>` (`traefik_traefik-<app>`) | Every network named explicitly, the same as its key (`traefik-<app>`), in `compose.yaml` and each host's `compose.override.yaml` | No name depends on what the stack is called. Applications switch to the new names at the move ([deploying.md](docs/deploying.md#moving-from-the-hand-built-stacks)). |
 | Traefik as uid 7988 with the volumes chowned by hand | uid 24180, its own; a one-shot `volume-init` sets ownership | No host preparation. |
 | Socket proxy on a network with a route out, allowing log reads | Internal network, read-only calls Traefik uses only | Least privilege. |
 | Redirect through a catch-all router | The entry point's redirect, at the lowest priority | Same behaviour, no router to maintain. |

@@ -171,76 +171,68 @@ hand-built stacks had in their compose files.
 Each host's `compose.override.yaml` follows
 [`compose.override.example.yaml`](../compose.override.example.yaml): for each
 application, a network Traefik shares with it alone, and Traefik's address on
-it when the application must trust that address.
+it when the application must trust that address. Every network has an
+explicit `name:`, the same as its key (`traefik-myapp`), so no name depends on
+what the inventory calls the stack. The stack's own networks are named the
+same way (`traefik-default`, `traefik-socket-proxy`).
 
-The hand-built stacks named no networks, so Docker called them
-`<project>_<key>`, the project being the stack's directory. Applications refer
-to those names twice: as external networks, and in `traefik.docker.network`.
-To keep both working, each network in the override keeps its key from the
-hand-built compose file, sets `name:` to the name Docker shows today, and
-keeps every other setting exactly as it was, `driver: bridge` included:
+An application refers to its network's name twice, and both must match:
 
-```bash
-docker network ls --filter label=com.docker.compose.project=<old project> --format '{{.Name}}'
+```yaml
+services:
+  web:
+    networks: [default, traefik-myapp]
+    labels:
+      traefik.docker.network: traefik-myapp
+networks:
+  traefik-myapp:
+    external: true
+    name: traefik-myapp
 ```
 
-What Compose then does depends on the old project's name:
+With a `traefik.docker.network` naming a network the container is not on,
+Traefik picks one of the container's networks itself: right by luck on a
+container with one network, a 502 or 504 on one with several.
 
-- **The same as the new stack's, `traefik`** (Nexus: its applications name
-  `traefik_traefik-<app>`). The running networks simply belong to the new
-  stack. Compose compares each one with its definition, and **any
-  difference, while an application is attached, makes it try to recreate the
-  network, which fails and leaves Traefik down.** Tested: adding `name:`
-  equal to today's name is fine, dropping `driver: bridge` or adding
-  `internal: true` is not. The dry run below shows any such difference before
-  it matters. Once the host's applications all stop before Traefik does (a
-  daily run, with every application in the inventory), Traefik's networks
-  are removed and recreated each morning, and a changed setting applies
-  then.
-- **Different**: Compose adopts the running network, with a warning that it
-  "was not created for project traefik". An adopted network keeps the
-  settings it was created with, and the new stack never removes or recreates
-  it.
-
-To rename a network later, change the override and the application's compose
-file (both places) together, with the application stopped.
-
+Traefik's stack creates these networks. A daily run stops the host's
+applications before Traefik and starts them after, so the networks are
+removed and recreated every morning, and a changed setting (`internal: true`,
+a subnet) applies then. **While an application is attached, any change to its
+network's definition makes Compose try to recreate the network, which fails
+and leaves Traefik down.** Until every application on the host is in the
+inventory, change a network's settings only with its application stopped.
 Never change a network's key once deployed: Compose labels the network with
 it and refuses to reuse the network under another key.
 
 ## Moving from the hand-built stacks
 
-Per host, in a quiet moment; Panda first, then Nexus. Applications keep
-running throughout, except for the minute in which nothing listens on ports
-80 and 443. The whole move was rehearsed with Nexus's hand-built stack and
-override, an application using the labels Nexus's applications use, and the
-address pools above.
+The hand-built stacks named no networks, so Docker called them
+`<project>_<key>`, the project being the stack's directory: on Nexus,
+`traefik_traefik-<app>`. The new names replace them, so every application
+changes its external network's name and its `traefik.docker.network` label
+(above). An application is unreachable through Traefik from the moment the
+new stack runs until it restarts with the new names.
+
+Networks with a fixed subnet (an `ipam` block in the override) are the
+exception: the new network takes the same subnet, so the old one must be gone
+first, or the new stack fails with *Pool overlaps with other one on this
+address space*. Their applications stop before the deployment.
+
+Per host, in a quiet moment; Panda first, then Nexus. The whole move was
+rehearsed with Nexus's hand-built stack, its new override, and applications
+using the labels Nexus's applications use, one on a fixed-subnet network.
 
 1. **Prepare**: merge the inventory entry and the infra-ansible files, add the
    override and the vault entry to infra-private, and (Nexus) the address
-   pools above.
-2. **Check the networks**, with the hand-built stack still running. On the
-   host, in a scratch copy of this repository with the host's override and
-   settings:
+   pools above. Make each application's change (network name and label)
+   ready, but do not apply it yet. The old networks (if a hand-built
+   stack's directory was not `traefik`, use its name here and below):
 
    ```bash
-   git clone --depth 1 https://github.com/PatrickH298/traefik-internal /tmp/traefik-precheck && cd /tmp/traefik-precheck
+   docker network ls --filter label=com.docker.compose.project=traefik --format '{{.Name}}'
    ```
 
-   Copy the host's `compose.override.yaml` there, write `.env` as
-   infra-ansible would (`DOCKER_GID=$(getent group docker | cut -d: -f3)`,
-   then the inventory entry's `env` lines), and create a stand-in for the
-   token (`touch secrets/cf_dns_api_token`). Then:
-
-   ```bash
-   sudo docker compose --project-name traefik --dry-run up --detach --remove-orphans 2>&1 | grep Network
-   ```
-
-   Lines for the stack's own new networks (`traefik_default`,
-   `traefik_socket-proxy`) are expected. A `Removing` line for one of the
-   override's networks means its definition differs from the running network:
-   fix the override until none is left. Then `rm -rf /tmp/traefik-precheck`.
-3. **Nexus: carry the certificates over.** Create the new volume directory
+2. **Nexus: carry the certificates over.** Create the new volume directory
    and copy the ACME file into it. The resolver is still called
    `holderhubprod`, so Traefik reuses the account and the certificate, and
    volume-init gives the file to its uid with mode 0600:
@@ -256,31 +248,54 @@ address pools above.
    On Panda this is optional: its new volume starts empty and Traefik
    requests the wildcard again (Let's Encrypt allows 5 identical certificates
    a week).
-4. **Stop the hand-built stack**, in its directory:
+3. **Stop the hand-built stack**, in its directory:
 
    ```bash
    sudo docker compose down
    ```
 
-   Docker keeps every network an application is still attached to ("Resource
-   is still in use"), and the applications keep running.
+4. **Free the fixed subnets** (Nexus): stop each application on a network
+   with a fixed subnet (`sudo docker compose down` in its directory), then
+   remove its old network:
+
+   ```bash
+   sudo docker network rm traefik_traefik-<app>
+   ```
+
+   Docker refuses while a container is still attached, and names it. Panda
+   has no fixed subnet: Technitium, Panda's DNS, keeps running through the
+   deployment, so Pi can still resolve GitHub when it fetches the
+   repositories.
 5. **Deploy**, from Pi:
 
    ```bash
    infra-run sync <host>
    ```
 
-6. **Verify** ([operations.md](operations.md#verifying)), and open a few
+6. **Switch each application** to its new network: apply its change, then
+   `sudo docker compose up -d` in its directory. Compose recreates the
+   container on the new network.
+7. **Remove the old networks** once no application uses them:
+
+   ```bash
+   docker network ls --format '{{.Name}}' | grep '^traefik_traefik-' | xargs -r sudo docker network rm
+   ```
+
+   Docker refuses for any network a container still uses, and names it: an
+   application not switched yet.
+8. **Verify** ([operations.md](operations.md#verifying)), and open a few
    applications, the dashboard, and an mTLS client on port 48000.
-7. **Clean up** once it works: on Nexus, the dataset's old `certs`, `config`
+9. **Clean up** once it works: on Nexus, the dataset's old `certs`, `config`
    and `plugins` directories, after keeping the two CA certificates in
    infra-ansible; on Panda, the old directory and its volumes
    (`docker volume ls`).
 
 **Going back**: take the entry out of the host's inventory (so no run
-redeploys it), then `sudo docker compose up -d --remove-orphans` in the
-hand-built stack's directory. With the same project name, that replaces the
-new stack's containers; the networks are not touched.
+redeploys it), revert the applications' changes, then
+`sudo docker compose up -d --remove-orphans` in the hand-built stack's
+directory, which recreates its networks under the old names (with the same
+project name, it also replaces the new stack's containers), and
+`sudo docker compose up -d` for each application.
 
 ## Afterwards
 

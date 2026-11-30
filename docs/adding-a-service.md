@@ -26,11 +26,11 @@ the host's inventory. The smallest working example is
        external: true
    ```
 
-   `traefik.docker.network` takes the network's Docker name: the `name:` in
-   the host's `compose.override.yaml`, which is not always its key (networks
-   from the hand-built stacks keep names like `traefik_traefik-myapp`).
-   Traefik's stack creates the network, so deploy the host's `traefik` stack
-   (with the new network) before the application's first start.
+   The network's name is the `name:` in the host's `compose.override.yaml`,
+   the same as its key by convention. It is set explicitly, so it never
+   depends on what the stack is called. Traefik's stack creates the network,
+   so deploy the host's `traefik` stack (with the new network) before the
+   application's first start.
 
 2. **Label it.** `traefik.enable=true` (nothing is exposed without it), a
    router rule naming the host, and the container port when the image exposes

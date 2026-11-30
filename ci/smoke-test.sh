@@ -350,7 +350,7 @@ check_not "Traefik may not create containers" in_traefik --post-data '{}' "$api/
 check_not "Traefik may not read container logs" in_traefik "$api/containers/$traefik_id/logs?stdout=1"
 check_not "Traefik may not exec into containers" in_traefik --post-data '{}' "$api/containers/$traefik_id/exec"
 check_not "the socket proxy has no route out" \
-  docker run --rm --network "${project}_socket-proxy" --entrypoint wget "$traefik_image" -q -T 3 -O /dev/null http://1.1.1.1/
+  docker run --rm --network traefik-socket-proxy --entrypoint wget "$traefik_image" -q -T 3 -O /dev/null http://1.1.1.1/
 
 log "container hardening"
 for svc in traefik socket-proxy; do
@@ -375,12 +375,12 @@ log "networks"
 # own network, even with ci/compose.test.yaml's network sorting first.
 default_route=$(stack_compose exec -T traefik ip route | grep '^default' || true)
 route_dev=$(awk '{for (i = 1; i < NF; i++) if ($i == "dev") print $(i + 1)}' <<< "$default_route")
-own_ip=$(docker inspect -f "{{(index .NetworkSettings.Networks \"${project}_default\").IPAddress}}" "$traefik_id")
+own_ip=$(docker inspect -f "{{(index .NetworkSettings.Networks \"traefik-default\").IPAddress}}" "$traefik_id")
 check "Traefik's default route, and so its published ports, stays on its own network ($own_ip)" \
   grep -q "inet $own_ip/" <<< "$(stack_compose exec -T traefik ip addr show dev "${route_dev:-none}" 2>&1 || true)"
 if [ "${SKIP_IPV6:-0}" != 1 ]; then
   check "Traefik's own network has IPv6" \
-    jq -e '.[0].EnableIPv6 == true' <<< "$(docker network inspect "${project}_default")"
+    jq -e '.[0].EnableIPv6 == true' <<< "$(docker network inspect traefik-default)"
 fi
 
 log "state (overlays/bind-volumes.yaml)"

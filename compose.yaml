@@ -238,12 +238,17 @@ secrets:
   cf_dns_api_token:
     file: ./secrets/cf_dns_api_token
 
+# Every network has an explicit name, so none depends on what the inventory
+# calls this stack (Compose would otherwise name them <stack>_<key>). The
+# application networks in compose.override.yaml do the same.
 networks:
   default:
+    name: traefik-default
     # Clients connecting over IPv6 reach Traefik natively, with their own
     # address, instead of through docker-proxy.
     enable_ipv6: true
   socket-proxy:
+    name: traefik-socket-proxy
     internal: true
 
 volumes:
