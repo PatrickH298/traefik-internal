@@ -48,9 +48,11 @@ The ACME volume is the named volume `traefik_acme`, under
 ## Nexus
 
 Nexus's private stacks are in infra-private, but this one is public, so its
-entry goes in infra-ansible, `inventory/host_vars/nexus.yml`, under `stacks`.
-`stacks` run before `private_stacks`, so Traefik creates the networks before
-any application needs them.
+entry goes in infra-ansible, `inventory/host_vars/nexus.yml`, first under
+`stacks`. `stacks` run before `private_stacks`, so Traefik creates the
+networks before any application needs them. Its networks come from two files:
+Nexus's public applications' (nexus-pub) in infra-ansible, and its private
+applications' in infra-private, so no public repository names a private one.
 
 ```yaml
 stacks:
@@ -60,7 +62,7 @@ stacks:
     wait_timeout: 300
     # traefik-internal's .env.example explains every setting.
     env: |
-      COMPOSE_FILE=compose.yaml:overlays/mtls-entrypoint.yaml:overlays/dashboard.yaml:overlays/bind-volumes.yaml:compose.override.yaml
+      COMPOSE_FILE=compose.yaml:overlays/mtls-entrypoint.yaml:overlays/dashboard.yaml:overlays/bind-volumes.yaml:compose.override.yaml:compose.private.yaml
       ACME_DNS_DOMAIN=holderhub.net
       # The stack's own dataset (bind-volumes overlay).
       VOLUME_DIR=/mnt/nvmepool/encrypted-parent/docker-volumes/traefik
@@ -70,22 +72,27 @@ stacks:
       DASHBOARD_MIDDLEWARES=personalallowlist@file,authentik@file
       AUTHENTIK_OUTPOST_URL=http://authentik-proxy-outpost:9000
     files:
-      # The networks Traefik shares with each application. They name Nexus's
-      # private stacks, so the file is in infra-private.
+      # The networks Traefik shares with each application, in two files:
+      # nexus-pub's applications here, the private stacks' in infra-private.
       - path: compose.override.yaml
-        private_src: files/nexus/traefik/compose.override.yaml
+        src: files/nexus/traefik/compose.override.yaml
+      - path: compose.private.yaml
+        private_src: files/nexus/traefik/compose.private.yaml
       # The holderhub client CA: root and intermediate certificates, public.
       - path: traefik/client-ca/holderhub.pem
         src: files/nexus/holderhub-client-ca.pem
       - path: secrets/cf_dns_api_token
         link: /srv/secrets/traefik/cf_dns_api_token
+    datasets:
+      - name: nvmepool/encrypted-parent/docker-volumes/traefik
+        dirs:
+          # The ACME volume's directory, owned as volume-init leaves it
+          # (overlays/bind-volumes.yaml says why).
+          - path: acme
+            owner: "24180"
+            group: "24180"
+            mode: "0700"
     host_dirs:
-      # The ACME volume's directory in the dataset, owned as volume-init
-      # leaves it (overlays/bind-volumes.yaml says why).
-      - path: /mnt/nvmepool/encrypted-parent/docker-volumes/traefik/acme
-        owner: 24180
-        group: 24180
-        mode: "0700"
       - path: /srv/secrets
         mode: "0700"
       - path: /srv/secrets/traefik
@@ -101,8 +108,9 @@ stacks:
 
 ### Nexus prerequisites
 
-**The dataset.** `nvmepool/encrypted-parent/docker-volumes/traefik` must
-exist; Ansible creates no datasets. The hand-built stack already uses it.
+**The dataset.** `nvmepool/encrypted-parent/docker-volumes/traefik`, listed
+under the entry's `datasets`: the hand-built stack already uses it, and
+Ansible creates it only if it is missing.
 
 **Docker's automatic address pools.** The networks in Nexus's
 `compose.override.yaml` with a fixed subnet (where an application trusts
@@ -153,13 +161,14 @@ getent group 24180
 | Path | Contents |
 | --- | --- |
 | `files/panda/traefik/compose.override.yaml` | Panda's application networks |
+| `files/nexus/traefik/compose.override.yaml` | The networks of Nexus's public applications (nexus-pub) |
 | `files/nexus/holderhub-client-ca.pem` | The holderhub root and intermediate CA certificates, concatenated: `cat holderhub-root.crt holderhub-intermediate.crt` (both from the hand-built stack's `certs` directory on Nexus) |
 
 ### infra-private
 
 | Path | Contents |
 | --- | --- |
-| `files/nexus/traefik/compose.override.yaml` | Nexus's application networks. Private: it names every application |
+| `files/nexus/traefik/compose.private.yaml` | The networks of Nexus's private applications. Private: it names them. With none behind Traefik, `networks: {}` |
 | `inventory/host_vars/panda/vault.yml`, `inventory/host_vars/nexus/vault.yml` | `vault_cloudflare_dns_token`, each host's own (add it to the vault table in infra-private's README) |
 
 Make one Cloudflare token per host ([secrets/README.md](../secrets/README.md)),

@@ -1,6 +1,7 @@
 # Per-host files, placed by the inventory (docs/deploying.md)
 /.env
 /compose.override.yaml
+/compose.private.yaml
 /secrets/*
 !/secrets/README.md
 /traefik/client-ca/*
