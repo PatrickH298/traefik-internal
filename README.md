@@ -70,17 +70,17 @@ describes its routes with labels.
 | Overlays | none | `mtls-entrypoint`, `dashboard`, `bind-volumes` |
 | Ports | 80, 443 | 80, 443, 48000 (mTLS) |
 | Certificate state | Named volume `traefik_acme`, backed up with Docker's volumes | The stack's ZFS dataset, `docker-volumes/traefik/acme` |
-| Application networks | `compose.override.yaml` from infra-ansible | `compose.override.yaml` from infra-ansible (public applications), `compose.private.yaml` from **infra-ansible-private** (private ones) |
+| Application networks | `compose.override.yaml` from infra-ansible | `compose.override.yaml` from infra-ansible (public applications), `compose.private.yaml` from **infra-private** (private ones) |
 | Dashboard | — | `traefik.holderhub.net`, LAN allowlist, then authentik |
 
 The inventory entries, the files each host needs and the move from the
 hand-built stacks: [docs/deploying.md](docs/deploying.md).
 
 **Nexus's private applications stay private.** Their networks are in
-`compose.private.yaml`, which lives in infra-ansible-private, never here;
-Nexus's public applications (nexus-pub) have theirs in infra-ansible. Nothing
-in this repository names an application on Nexus: keep it that way in examples,
-tests and commit messages.
+`compose.private.yaml`, which lives in infra-private, never here; Nexus's
+public applications (nexus-pub) have theirs in infra-ansible. Nothing in this
+repository names an application on Nexus: keep it that way in examples, tests
+and commit messages.
 
 ## Documentation
 
