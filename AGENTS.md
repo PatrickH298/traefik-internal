@@ -75,7 +75,8 @@ inventory), the overlays `COMPOSE_FILE` lists, and files the inventory places
   `everything` combination and a `refused` line per required variable), the
   smoke test's `COMPOSE_FILE` if Nexus uses it, and the README's host table.
 - A new behaviour: a check in `ci/smoke-test.sh` that would fail without it.
-- Image versions: Renovate keeps them current. Bump by hand only with tag and
+- Image versions: Renovate proposes each update for review; no image update
+  merges itself, only CI tooling does. Bump by hand only with tag and
   digest together, and the same Traefik image for `traefik` and
   `volume-init`.
 - Docs: plain sentences that say why, not just what. Keep README,

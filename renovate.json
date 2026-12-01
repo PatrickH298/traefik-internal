@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Images are pinned by tag and digest; Renovate keeps both current. Patch and digest updates merge themselves once CI passes, minor updates wait for a review, major updates for approval on the dependency dashboard. A merged update reaches Nexus and Panda at the next daily run or sync.",
+  "description": "Images are pinned by tag and digest; Renovate keeps both current. No image update merges itself: each waits for a review, and major updates for approval on the dependency dashboard first. CI-only tooling (GitHub Actions, the lint tools, the example application) merges itself once CI passes. A merged update reaches Nexus and Panda at the next daily run or sync.",
   "extends": [
     "config:best-practices"
   ],
@@ -18,11 +18,6 @@
     "managerFilePatterns": ["/^ci/requirements\\.txt$/"]
   },
   "packageRules": [
-    {
-      "description": "Patch, digest and pin updates merge themselves once the required checks pass",
-      "matchUpdateTypes": ["patch", "digest", "pin", "pinDigest"],
-      "automerge": true
-    },
     {
       "description": "Major updates are only proposed once approved on the dependency dashboard",
       "matchUpdateTypes": ["major"],

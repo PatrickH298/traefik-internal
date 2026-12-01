@@ -299,8 +299,10 @@ project name, it also replaces the new stack's containers), and
 
 ## Afterwards
 
-- **Updates**: Renovate keeps `main` current. A merged change reaches both
-  hosts at the next daily run, or at once with `infra-run sync <host>`.
+- **Updates**: Renovate proposes each image update as a pull request, and
+  none merges itself: review it, then merge. Only CI tooling merges itself.
+  A merged change reaches both hosts at the next daily run, or at once with
+  `infra-run sync <host>`.
 - **A setting**: change the host's `env` in the inventory and sync. A changed
   `.env` changes Traefik's container configuration, so the sync recreates it.
 - **A dynamic configuration file** (`traefik/dynamic/*.yaml`): Traefik
