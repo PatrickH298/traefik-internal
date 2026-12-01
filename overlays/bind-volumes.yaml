@@ -8,11 +8,13 @@
 #   VOLUME_DIR=/mnt/nvmepool/encrypted-parent/docker-volumes/traefik
 #
 # Before the first deployment:
-#  - the dataset exists (Ansible creates no datasets);
+#  - the dataset exists: the inventory lists it under datasets, and Ansible
+#    creates it if it is missing;
 #  - VOLUME_DIR/acme exists: Docker does not create a bind volume's directory,
-#    and `up` fails without it. The inventory's host_dirs creates it, owned by
-#    24180 with mode 0700 (Traefik's uid, as volume-init leaves it; any other
-#    owner there would take it away from the running Traefik at every run).
+#    and `up` fails without it. The inventory lists it among the dataset's
+#    dirs, owned by 24180 with mode 0700 (Traefik's uid, as volume-init
+#    leaves it; any other owner there would take it away from the running
+#    Traefik at every run).
 #
 # Docker keeps a volume's options from when it was created: after changing
 # VOLUME_DIR, remove the volume by hand with the stack stopped

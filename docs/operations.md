@@ -23,8 +23,8 @@ sudo docker compose config --networks
 ```
 
 Traefik's own networks and every application network from
-`compose.override.yaml`. If those are missing, `COMPOSE_FILE` does not list
-the file.
+`compose.override.yaml` (and, on Nexus, `compose.private.yaml`). If those are
+missing, `COMPOSE_FILE` does not list the file.
 
 ```bash
 curl -sI https://<an application's host name>
