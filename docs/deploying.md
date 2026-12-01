@@ -1,12 +1,11 @@
 # Deploying on Panda and Nexus
 
-infra-ansible deploys this repository on both hosts as stack `traefik`: Compose
-project `traefik`, in `/opt/stacks/traefik`, first in each host's list, so it
-starts first and stops last
-([roles/stacks/README.md](https://github.com/PatrickH298/infra-ansible/blob/main/roles/stacks/README.md)
+infra-ansible deploys this repository on both hosts as stack `traefik`:
+Compose project `traefik`, in `/opt/stacks/traefik`, first in each host's
+list, so it starts first and stops last ([roles/stacks/README.md](https://github.com/PatrickH298/infra-ansible/blob/main/roles/stacks/README.md)
 there explains every key). This page has each host's entry, what the entries
-need in infra-ansible and infra-ansible-private, and the move from the
-hand-built stacks.
+need in infra-ansible and infra-private, and the move from the hand-built
+stacks.
 
 ## Panda
 
@@ -48,13 +47,12 @@ The ACME volume is the named volume `traefik_acme`, under
 
 ## Nexus
 
-Nexus's private stacks are in infra-ansible-private, but this one is public, so
-its entry goes in infra-ansible, `inventory/host_vars/nexus.yml`, first under
-`stacks`. `stacks` run before `private_stacks`, so Traefik creates the networks
-before any application needs them. Its networks come from two files: Nexus's
-public applications' (nexus-pub) in infra-ansible, and its private
-applications' in infra-ansible-private, so no public repository names a private
-one.
+Nexus's private stacks are in infra-private, but this one is public, so its
+entry goes in infra-ansible, `inventory/host_vars/nexus.yml`, first under
+`stacks`. `stacks` run before `private_stacks`, so Traefik creates the
+networks before any application needs them. Its networks come from two files:
+Nexus's public applications' (nexus-pub) in infra-ansible, and its private
+applications' in infra-private, so no public repository names a private one.
 
 ```yaml
 stacks:
@@ -75,8 +73,7 @@ stacks:
       AUTHENTIK_OUTPOST_URL=http://authentik-proxy-outpost:9000
     files:
       # The networks Traefik shares with each application, in two files:
-      # nexus-pub's applications here, the private stacks' in
-      # infra-ansible-private.
+      # nexus-pub's applications here, the private stacks' in infra-private.
       - path: compose.override.yaml
         src: files/nexus/traefik/compose.override.yaml
       - path: compose.private.yaml
@@ -167,12 +164,12 @@ getent group 24180
 | `files/nexus/traefik/compose.override.yaml` | The networks of Nexus's public applications (nexus-pub) |
 | `files/nexus/holderhub-client-ca.pem` | The holderhub root and intermediate CA certificates, concatenated: `cat holderhub-root.crt holderhub-intermediate.crt` (both from the hand-built stack's `certs` directory on Nexus) |
 
-### infra-ansible-private
+### infra-private
 
 | Path | Contents |
 | --- | --- |
 | `files/nexus/traefik/compose.private.yaml` | The networks of Nexus's private applications. Private: it names them. With none behind Traefik, `networks: {}` |
-| `inventory/host_vars/panda/vault.yml`, `inventory/host_vars/nexus/vault.yml` | `vault_cloudflare_dns_token`, each host's own (add it to the vault table in infra-ansible-private's README) |
+| `inventory/host_vars/panda/vault.yml`, `inventory/host_vars/nexus/vault.yml` | `vault_cloudflare_dns_token`, each host's own (add it to the vault table in infra-private's README) |
 
 Make one Cloudflare token per host ([secrets/README.md](../secrets/README.md)),
 limited to the home connection's public addresses, and revoke the token the
@@ -235,10 +232,10 @@ rehearsed with Nexus's hand-built stack, its new override, and applications
 using the labels Nexus's applications use, one on a fixed-subnet network.
 
 1. **Prepare**: merge the inventory entry and the infra-ansible files, add the
-   override and the vault entry to infra-ansible-private, and (Nexus) the
-   address pools above. Make each application's change (network name and label)
-   ready, but do not apply it yet. The old networks (if a hand-built stack's
-   directory was not `traefik`, use its name here and below):
+   override and the vault entry to infra-private, and (Nexus) the address
+   pools above. Make each application's change (network name and label)
+   ready, but do not apply it yet. The old networks (if a hand-built
+   stack's directory was not `traefik`, use its name here and below):
 
    ```bash
    docker network ls --filter label=com.docker.compose.project=traefik --format '{{.Name}}'
