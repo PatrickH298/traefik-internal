@@ -22,7 +22,7 @@ inventory), the overlays `COMPOSE_FILE` lists, and files the inventory places
   files, examples, tests, comments, commit messages, pull request text.
   Nexus's networks come from two files the inventory places: its public
   applications' `compose.override.yaml` (infra-ansible) and its private
-  ones' `compose.private.yaml` (infra-private); use generic names
+  ones' `compose.private.yaml` (infra-ansible-private); use generic names
   (`myapp`, `example`) in examples. Panda's Technitium may be named.
 - **No secrets, no `.env`, no per-host files** in git. `.gitignore` covers
   the placed paths; keep it that way.

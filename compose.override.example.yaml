@@ -5,7 +5,7 @@
 # git): infra-ansible places it from the host's inventory, Panda's from
 # infra-ansible and Nexus's from infra-ansible too, with its private
 # applications' networks in a second file, compose.private.yaml, from
-# infra-private (docs/deploying.md). COMPOSE_FILE
+# infra-ansible-private (docs/deploying.md). COMPOSE_FILE
 # in .env lists it last; Compose ignores the file when COMPOSE_FILE is set and
 # does not name it. `docker compose config --networks` shows what is in effect.
 #
