@@ -210,6 +210,8 @@ labels=(
   --label traefik.http.routers.ci-plain.entrypoints=web
   --label "traefik.http.routers.ci-lan.rule=Host(\`lan.$domain\`)"
   --label traefik.http.routers.ci-lan.middlewares=personalallowlist@file
+  --label "traefik.http.routers.ci-pi.rule=Host(\`pi.$domain\`)"
+  --label traefik.http.routers.ci-pi.middlewares=personalpiallowlist@file
   --label "traefik.http.routers.ci-ha.rule=Host(\`ha.$domain\`)"
   --label traefik.http.routers.ci-ha.middlewares=haallowlist@file
   --label "traefik.http.routers.ci-signed-in.rule=Host(\`signed-in.$domain\`)"
@@ -275,6 +277,7 @@ check "encoded backslash in the path is rejected" test "$(status "https://$host/
 
 log "allowlists (traefik/dynamic/allowlists.yaml)"
 check "personalallowlist refuses an address off the LAN" test "$(status "https://lan.$domain/")" = 403
+check "personalpiallowlist refuses an address off the LAN" test "$(status "https://pi.$domain/")" = 403
 check "haallowlist refuses an address off the LAN" test "$(status "https://ha.$domain/")" = 403
 
 log "forward auth (AUTHENTIK_OUTPOST_URL, traefik/dynamic/authentik.yaml)"
@@ -291,7 +294,7 @@ log "dashboard (overlays/dashboard.yaml)"
 check "the dashboard answers at https://traefik.$domain/dashboard/" wait_for 200 "https://traefik.$domain/dashboard/"
 middlewares=$(c "https://traefik.$domain/api/http/middlewares?per_page=100")
 for mw in strip-client-headers secure-headers client-cert-info rate-limit public-chain https-redirect \
-  strip-client-cert-headers personalallowlist haallowlist authentik; do
+  strip-client-cert-headers personalallowlist personalpiallowlist haallowlist authentik; do
   # shellcheck disable=SC2016 # $n is a jq variable
   check "middleware $mw@file is defined and enabled" \
     jq -e --arg n "$mw@file" 'any(.[]; .name == $n and .status == "enabled")' <<< "$middlewares"
