@@ -21,6 +21,18 @@ http:
           - 10.10.80.0/24
           - 10.10.100.0/24
 
+    # The personal ranges and Pi (10.10.40.45, infra-ansible's control node),
+    # for an application Pi itself reaches through Traefik: the git server it
+    # pulls repositories from before every run. Pi alone of its network.
+    personalpiallowlist:
+      ipAllowList:
+        sourceRange:
+          - 10.10.10.0/24
+          - 10.10.20.0/24
+          - 10.10.80.0/24
+          - 10.10.100.0/24
+          - 10.10.40.45/32
+
     haallowlist:
       ipAllowList:
         sourceRange:
