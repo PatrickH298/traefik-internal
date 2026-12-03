@@ -21,22 +21,6 @@ http:
           - 10.10.80.0/24
           - 10.10.100.0/24
 
-    # The personal ranges, Pi (10.10.40.45, infra-ansible's control node) and
-    # the runner (infra-ansible's "runner", a VPS outside the LAN, both its
-    # addresses), for the git server: Pi pulls repositories from it before
-    # every run, and the runner takes its CI jobs from it. Pi alone of its
-    # network.
-    personalpiallowlist:
-      ipAllowList:
-        sourceRange:
-          - 10.10.10.0/24
-          - 10.10.20.0/24
-          - 10.10.80.0/24
-          - 10.10.100.0/24
-          - 10.10.40.45/32
-          - 135.148.138.62/32
-          - 2604:2dc0:101:200::1ade/128
-
     haallowlist:
       ipAllowList:
         sourceRange:

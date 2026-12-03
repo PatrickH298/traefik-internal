@@ -119,7 +119,6 @@ cleanup() {
     docker rm -f ci-apps ci-outpost >/dev/null 2>&1 || true
     "${app[@]}" down --remove-orphans >/dev/null 2>&1 || true
     stack_compose down --volumes --remove-orphans >/dev/null 2>&1 || true
-    docker network rm ci-runner >/dev/null 2>&1 || true
     # The volume directory belongs to Traefik's uid now.
     docker run --rm --network none -v "$work:/work" --entrypoint rm "$traefik_image" -rf /work/volumes >/dev/null 2>&1 || true
     rm -rf "$work"
@@ -211,12 +210,6 @@ labels=(
   --label traefik.http.routers.ci-plain.entrypoints=web
   --label "traefik.http.routers.ci-lan.rule=Host(\`lan.$domain\`)"
   --label traefik.http.routers.ci-lan.middlewares=personalallowlist@file
-  --label "traefik.http.routers.ci-pi.rule=Host(\`pi.$domain\`)"
-  --label traefik.http.routers.ci-pi.middlewares=personalpiallowlist@file
-  # The same list over plain HTTP, for clients with no curl (the runner's).
-  --label "traefik.http.routers.ci-pi-plain.rule=Host(\`pi-plain.$domain\`)"
-  --label traefik.http.routers.ci-pi-plain.entrypoints=web
-  --label traefik.http.routers.ci-pi-plain.middlewares=personalpiallowlist@file
   --label "traefik.http.routers.ci-ha.rule=Host(\`ha.$domain\`)"
   --label traefik.http.routers.ci-ha.middlewares=haallowlist@file
   --label "traefik.http.routers.ci-signed-in.rule=Host(\`signed-in.$domain\`)"
@@ -282,37 +275,7 @@ check "encoded backslash in the path is rejected" test "$(status "https://$host/
 
 log "allowlists (traefik/dynamic/allowlists.yaml)"
 check "personalallowlist refuses an address off the LAN" test "$(status "https://lan.$domain/")" = 403
-check "personalpiallowlist refuses an address off the LAN" test "$(status "https://pi.$domain/")" = 403
 check "haallowlist refuses an address off the LAN" test "$(status "https://ha.$domain/")" = 403
-
-# The runner reaches the git server from outside the LAN, from its own two
-# addresses. A client on a network of those addresses talks to Traefik
-# directly: through a published port, Traefik would see a Docker gateway.
-traefik_id=$(stack_compose ps -q traefik)
-runner_net=(--subnet 135.148.138.56/29)
-[ "${SKIP_IPV6:-0}" = 1 ] || runner_net+=(--ipv6 --subnet 2604:2dc0:101:200::/64)
-docker network create "${runner_net[@]}" ci-runner >/dev/null
-docker network connect ci-runner "$traefik_id"
-from() { # from <client address> <Traefik's address>: the status ci-pi-plain answers that client
-  local flag=--ip
-  [[ $1 == *:* ]] && flag=--ip6
-  docker run --rm --network ci-runner "$flag" "$1" --add-host "pi-plain.$domain:$2" \
-    --entrypoint wget "$traefik_image" -S -T 5 -O /dev/null "http://pi-plain.$domain:8080/" 2>&1 \
-    | grep -oE 'HTTP/[0-9.]+ [0-9]{3}' | tail -n1 | cut -d' ' -f2 || true
-}
-traefik_v4=$(docker inspect -f '{{(index .NetworkSettings.Networks "ci-runner").IPAddress}}' "$traefik_id")
-check "personalpiallowlist lets the runner in (135.148.138.62)" test "$(from 135.148.138.62 "$traefik_v4")" = 200
-check "personalpiallowlist refuses the runner's neighbour (135.148.138.61)" test "$(from 135.148.138.61 "$traefik_v4")" = 403
-if [ "${SKIP_IPV6:-0}" != 1 ]; then
-  traefik_v6=$(docker inspect -f '{{(index .NetworkSettings.Networks "ci-runner").GlobalIPv6Address}}' "$traefik_id")
-  check "personalpiallowlist lets the runner in (2604:2dc0:101:200::1ade)" \
-    test "$(from 2604:2dc0:101:200::1ade "$traefik_v6")" = 200
-  check "personalpiallowlist refuses the runner's neighbour (2604:2dc0:101:200::1adf)" \
-    test "$(from 2604:2dc0:101:200::1adf "$traefik_v6")" = 403
-fi
-# The checks below expect Traefik on its own networks only.
-docker network disconnect ci-runner "$traefik_id"
-docker network rm ci-runner >/dev/null
 
 log "forward auth (AUTHENTIK_OUTPOST_URL, traefik/dynamic/authentik.yaml)"
 check "a router behind authentik@file is served while the outpost lets it through" \
@@ -328,7 +291,7 @@ log "dashboard (overlays/dashboard.yaml)"
 check "the dashboard answers at https://traefik.$domain/dashboard/" wait_for 200 "https://traefik.$domain/dashboard/"
 middlewares=$(c "https://traefik.$domain/api/http/middlewares?per_page=100")
 for mw in strip-client-headers secure-headers client-cert-info rate-limit public-chain https-redirect \
-  strip-client-cert-headers personalallowlist personalpiallowlist haallowlist authentik; do
+  strip-client-cert-headers personalallowlist haallowlist authentik; do
   # shellcheck disable=SC2016 # $n is a jq variable
   check "middleware $mw@file is defined and enabled" \
     jq -e --arg n "$mw@file" 'any(.[]; .name == $n and .status == "enabled")' <<< "$middlewares"

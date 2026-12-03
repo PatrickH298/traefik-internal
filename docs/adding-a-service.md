@@ -92,7 +92,6 @@ Add them to a router with
 | Middleware | Does |
 | --- | --- |
 | `personalallowlist@file` | 403 to every address outside the personal LAN ranges ([`allowlists.yaml`](../traefik/dynamic/allowlists.yaml)) |
-| `personalpiallowlist@file` | The personal LAN ranges, Pi's address and the runner's two (a VPS outside the LAN), for the git server both reach through Traefik |
 | `haallowlist@file` | The same, for the wider set of ranges in that file |
 | `authentik@file` | Forward auth through the authentik outpost on the host. The host needs `AUTHENTIK_OUTPOST_URL`, and the protected host a router sending `/outpost.goauthentik.io/` to the outpost |
 | `rate-limit@file` | 50 requests/s per client address, bursts of 100 |
